@@ -39,7 +39,11 @@ Tarification.php : déterminer combien coûte chaque nuit et combien de nuits le
 
 | Jours avant l'arrivée | Hors haute saison | Haute saison |
 |---|---|---|
-| | | |
+| 28 ou +| 0%|0% |
+|14-27|0%|30%|
+|7-13|30%|70%|
+|4-6|70%|70%|
+|2-3|70%|100%|
 
 ## Réponses aux questions
 
