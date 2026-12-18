@@ -152,8 +152,8 @@ Flight::route('POST /devis', function () {
         );
 
         $detail[] = [
-            'nuit' => $nuit,
-            'prix' => $prix,
+            $nuit,
+            $prix,
         ];
 
         $total += $prix;
