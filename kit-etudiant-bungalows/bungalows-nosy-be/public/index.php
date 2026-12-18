@@ -10,6 +10,7 @@ use Bungalows\Demande;
 use Bungalows\Disponibilite;
 use Bungalows\Tarification;
 use Bungalows\Dates;
+use Bungalows\Remises;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -57,8 +58,6 @@ function jourDuFormulaire(): string
 
 Flight::route('GET /', fn() => page());
 
-// À AJOUTER PAR VOUS (voir tp-etudiant.md) :
-
 Flight::route('POST /devis', function () {
     $d = demande();
     $jour = jourDuFormulaire();
@@ -85,13 +84,13 @@ Flight::route('POST /devis', function () {
         $jour
     );
 
-     if ($erreurs === []) {
+    if ($erreurs === []) {
         $erreurs = array_merge(
             Demande::validerDureeEtAdultes($d['arrivee'], $d['depart'], $d['adultes']),
             Demande::validerCapacite($d['adultes'], $d['enfants'], (int) $bungalow['capacite'])
         );
     }
-    
+
     if ($erreurs !== []) {
         page([
             'saisie' => $d,
@@ -127,9 +126,8 @@ Flight::route('POST /devis', function () {
         $d['depart']
     );
 
-    $nombreNuits = count(
-        Dates::nuits($d['arrivee'], $d['depart'])
-    );
+    $nuits = Dates::nuits($d['arrivee'], $d['depart']);
+    $nombreNuits = count($nuits);
 
     if ($nombreNuits < $minimum) {
         page([
@@ -147,11 +145,6 @@ Flight::route('POST /devis', function () {
     $detail = [];
     $total = 0;
 
-    $nuits = Dates::nuits(
-        $d['arrivee'],
-        $d['depart']
-    );
-
     foreach ($nuits as $nuit) {
         $prix = Tarification::prixNuit(
             (int) $bungalow['prix_base'],
@@ -166,15 +159,30 @@ Flight::route('POST /devis', function () {
         $total += $prix;
     }
 
+    // R8 : remise de longue durée.
+    $pctLongueDuree = Remises::longueDuree($nombreNuits);
+    $montantRemise = Remises::montant($total, $pctLongueDuree);
+    $net = $total - $montantRemise;
+
+    $lignes = [
+        ['Nombre de nuits', (string) $nombreNuits],
+        ['Sous-total', number_format($total, 0, ',', ' ') . ' Ar'],
+    ];
+
+    if ($pctLongueDuree > 0) {
+        $lignes[] = ["Remise longue durée ({$pctLongueDuree} %)", number_format($montantRemise, 0, ',', ' ') . ' Ar'];
+    } else {
+        $lignes[] = ['Remise', 'aucune'];
+    }
+
+    $lignes[] = ['Net', number_format($net, 0, ',', ' ') . ' Ar'];
+
     // Résultat du devis.
     page([
         'saisie' => $d,
         'resultat' => [
             'erreurs' => [],
-            'lignes' => [
-                ['Nombre de nuits', $nombreNuits],
-                ['Prix total', number_format($total, 0, ',', ' ') . ' Ar'],
-            ],
+            'lignes' => $lignes,
             'detail' => $detail,
             'reservable' => true,
         ],
