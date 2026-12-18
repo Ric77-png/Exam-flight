@@ -59,6 +59,7 @@ Flight::route('GET /', fn() => page());
 
 // À AJOUTER PAR VOUS (voir tp-etudiant.md) :
 
+
 Flight::route('POST /devis', function () {
     $d = demande();
     $jour = jourDuFormulaire();
@@ -85,13 +86,21 @@ Flight::route('POST /devis', function () {
         $jour
     );
 
-     if ($erreurs === []) {
+    if ($erreurs === []) {
         $erreurs = array_merge(
-            Demande::validerDureeEtAdultes($d['arrivee'], $d['depart'], $d['adultes']),
-            Demande::validerCapacite($d['adultes'], $d['enfants'], (int) $bungalow['capacite'])
+            Demande::validerDureeEtAdultes(
+                $d['arrivee'],
+                $d['depart'],
+                $d['adultes']
+            ),
+            Demande::validerCapacite(
+                $d['adultes'],
+                $d['enfants'],
+                (int) $bungalow['capacite']
+            )
         );
     }
-    
+
     if ($erreurs !== []) {
         page([
             'saisie' => $d,
@@ -166,6 +175,17 @@ Flight::route('POST /devis', function () {
         $total += $prix;
     }
 
+    // R11 : calculer la taxe de séjour.
+    // 2 000 Ar par adulte et par nuit, sur 7 nuits maximum.
+    $taxeSejour = Tarification::taxeSejour(
+        $d['adultes'],
+        $d['arrivee'],
+        $d['depart']
+    );
+
+    // Montant total avec taxe de séjour.
+    $totalAvecTaxe = $total + $taxeSejour;
+
     // Résultat du devis.
     page([
         'saisie' => $d,
@@ -173,13 +193,16 @@ Flight::route('POST /devis', function () {
             'erreurs' => [],
             'lignes' => [
                 ['Nombre de nuits', $nombreNuits],
-                ['Prix total', number_format($total, 0, ',', ' ') . ' Ar'],
+                ['Prix total des nuits', number_format($total, 0, ',', ' ') . ' Ar'],
+                ['Taxe de séjour', number_format($taxeSejour, 0, ',', ' ') . ' Ar'],
+                ['Total à payer', number_format($totalAvecTaxe, 0, ',', ' ') . ' Ar'],
             ],
             'detail' => $detail,
             'reservable' => true,
         ],
     ]);
 });
+
 
 //   POST /reserver       enregistre la réservation
 //   POST /annuler/@id    annule une réservation

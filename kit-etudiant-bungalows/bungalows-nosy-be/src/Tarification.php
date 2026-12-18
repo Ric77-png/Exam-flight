@@ -91,4 +91,49 @@ final class Tarification
         return $minimum;
     }
 
+    public static function taxeSejour(
+        int $nombreAdultes,
+        string $arrivee,
+        string $depart
+    ): int {
+        $nombreNuits = count(Dates::nuits($arrivee, $depart));
+
+        $nuitsTaxables = min($nombreNuits, 7);
+
+        return 2000 * $nombreAdultes * $nuitsTaxables;
+    }
+
+    /**
+     * R12 : Calcul de l'acompte.
+     *
+     * 30 % du net, arrondi au millier supérieur.
+     * Si l'arrivée est dans moins de 7 jours,
+     * le montant net entier est exigé.
+     */
+    public static function acompte(
+        int $net,
+        string $arrivee,
+        ?string $dateDuJour = null
+    ): int {
+        $net = max(0, $net);
+
+        // Date actuelle ou date fournie pour les tests.
+        $aujourdhui = Dates::lire(
+            $dateDuJour ?? date('Y-m-d')
+        );
+
+        $dateArrivee = Dates::lire($arrivee);
+
+        // Arrivée dans moins de 7 jours : paiement intégral.
+        if ($dateArrivee < $aujourdhui->modify('+7 days')) {
+            return $net;
+        }
+
+        // Calcul de 30 %, arrondi au millier supérieur.
+        $acompte = intdiv(($net * 3) + 9999, 10000) * 1000;
+
+        // Ne jamais dépasser le montant net.
+        return min($acompte, $net);
+    }
+
 }
