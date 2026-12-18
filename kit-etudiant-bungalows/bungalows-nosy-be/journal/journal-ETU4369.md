@@ -1,8 +1,8 @@
 # Journal de bord individuel
 
-**Nom et prénom :** NOM Prénom
-**Numéro étudiant :** ETU0000
-**Binôme avec :** NOM Prénom (ETU0000)
+**Nom et prénom :** RAZAFINDRALAMBO Anjasoa Marcelle
+**Numéro étudiant :** ETU4369
+**Binôme avec :** RAKOTONIMARO Roger Ricardo (ETU4308)
 
 ## Mode d'emploi
 
