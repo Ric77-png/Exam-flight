@@ -18,6 +18,8 @@ B : A/p18
 ## Architecture choisie
 
 Classes créées dans `src/` et rôle de chacune (une ligne par classe).
+Disponibilite.php : déterminer si un bungalow est disponible sur une période donnée.  
+
 
 ## Cas limites repérés (au moins 5)
 
