@@ -6,6 +6,8 @@ require __DIR__ . '/../vendor/autoload.php';
 
 use Bungalows\Base;
 use Bungalows\Demande;
+use Bungalows\Disponibilite;
+use Bungalows\Tarification;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -51,7 +53,7 @@ function jourDuFormulaire(): string
     return $jour !== '' ? $jour : date('Y-m-d');
 }
 
-Flight::route('GET /', fn () => page());
+Flight::route('GET /', fn() => page());
 
 // À AJOUTER PAR VOUS (voir tp-etudiant.md) :
 Flight::route('POST /devis', function () {
@@ -67,7 +69,24 @@ Flight::route('POST /devis', function () {
         ]);
         return;
     }
+    // R2 : vérifier la disponibilité.
+    $disponibilite = new Disponibilite($db);
 
+    if (
+        !$disponibilite->estDisponible(
+            $d['id_bungalow'],
+            $d['arrivee'],
+            $d['depart']
+        )
+    ) {
+        page([
+            'saisie' => $d,
+            'resultat' => [
+                'erreurs' => ['Ce bungalow n’est pas disponible pour ces dates.'],
+            ],
+        ]);
+        return;
+    }
     $erreurs = Demande::validerDates($d['arrivee'], $d['depart'], $jour);
 
     if ($erreurs !== []) {
