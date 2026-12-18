@@ -23,6 +23,8 @@ Copiez ce modèle sous le nom `journal-ia-ETU` suivi de **votre** numéro, par e
 | 2 |11h50|ChatGPT |Creation de donnees de test |gardee | | | |
 | 3 |12h|ChatGPT |Fonction d'extraction du mois et de l'annee a partir d'une date |gardee | | | |
 | 4 |12h57|ChatGPT |Fonction de calcul de sejour minimal |gardee | | | |
+| 5 |14h00|ChatGPT |Syntaxe pour calculer le nombre de nuits |gardee | | | |
+| 5 |14h30|ChatGPT |Fonction acompte |gardee | | | |
 
 ## Bilan personnel (trois à cinq lignes)
 

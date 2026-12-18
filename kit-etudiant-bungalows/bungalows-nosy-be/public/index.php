@@ -177,14 +177,27 @@ Flight::route('POST /devis', function () {
 
     // R11 : calculer la taxe de séjour.
     // 2 000 Ar par adulte et par nuit, sur 7 nuits maximum.
+
     $taxeSejour = Tarification::taxeSejour(
         $d['adultes'],
         $d['arrivee'],
         $d['depart']
     );
 
-    // Montant total avec taxe de séjour.
-    $totalAvecTaxe = $total + $taxeSejour;
+    // R12 : calculer l'acompte.
+    // Pour le moment, le total ne comporte pas encore
+    // les remises R8, R9 et R10.
+    $net = $total;
+
+    $acompte = Tarification::acompte(
+        $net,
+        $d['arrivee'],
+        $jour
+    );
+
+    // Montant restant à payer sur place.
+    // La taxe n'est jamais incluse dans l'acompte.
+    $resteSurPlace = ($net - $acompte) + $taxeSejour;
 
     // Résultat du devis.
     page([
@@ -194,13 +207,20 @@ Flight::route('POST /devis', function () {
             'lignes' => [
                 ['Nombre de nuits', $nombreNuits],
                 ['Prix total des nuits', number_format($total, 0, ',', ' ') . ' Ar'],
-                ['Taxe de séjour', number_format($taxeSejour, 0, ',', ' ') . ' Ar'],
-                ['Total à payer', number_format($totalAvecTaxe, 0, ',', ' ') . ' Ar'],
+                ['Taxe de séjour (sur place)', number_format($taxeSejour, 0, ',', ' ') . ' Ar'],
+                ['Net du séjour', number_format($net, 0, ',', ' ') . ' Ar'],
+                ['Acompte à payer en ligne', number_format($acompte, 0, ',', ' ') . ' Ar'],
+                ['Reste à payer sur place', number_format($resteSurPlace, 0, ',', ' ') . ' Ar'],
+                'acompte' => $acompte,
+                'taxe_sejour' => $taxeSejour,
+                'reste_sur_place' => $resteSurPlace,
             ],
             'detail' => $detail,
             'reservable' => true,
         ],
     ]);
+
+    // Résultat du devis.
 });
 
 
