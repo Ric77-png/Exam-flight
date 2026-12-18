@@ -11,6 +11,7 @@ use Bungalows\Disponibilite;
 use Bungalows\Tarification;
 use Bungalows\Dates;
 use Bungalows\Remises;
+use Bungalows\Annulation;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -66,6 +67,80 @@ function jourDuFormulaire(): string
     );
 
     return $jour !== '' ? $jour : date('Y-m-d');
+}
+
+function calculerDevis(PDO $db, array $d, string $jour, array $bungalow): array
+{
+    // R1
+    $erreurs = Demande::validerDates($d['arrivee'], $d['depart'], $jour);
+
+    if ($erreurs === []) {
+        $erreurs = array_merge(
+            Demande::validerDureeEtAdultes($d['arrivee'], $d['depart'], $d['adultes']),
+            Demande::validerCapacite($d['adultes'], $d['enfants'], (int) $bungalow['capacite'])
+        );
+    }
+
+    if ($erreurs !== []) {
+        return ['erreurs' => $erreurs];
+    }
+
+    // R2
+    $disponibilite = new Disponibilite($db);
+    if (!$disponibilite->estDisponible($d['id_bungalow'], $d['arrivee'], $d['depart'])) {
+        return ['erreurs' => ['Ce bungalow n’est pas disponible pour ces dates.']];
+    }
+
+    // R7
+    $minimum = Tarification::dureeMinimale($d['arrivee'], $d['depart']);
+    $nuits = Dates::nuits($d['arrivee'], $d['depart']);
+    $nombreNuits = count($nuits);
+
+    if ($nombreNuits < $minimum) {
+        return ['erreurs' => ["La durée minimale pour ces dates est de {$minimum} nuits."]];
+    }
+
+    // R5/R6
+    $detail = [];
+    $total = 0;
+    $contientHauteSaison = false;
+
+    foreach ($nuits as $nuit) {
+        $prix = Tarification::prixNuit((int) $bungalow['prix_base'], $nuit);
+        $detail[] = [$nuit, $prix];
+        $total += $prix;
+        if (Tarification::pourcentageSaison($nuit) === 150) {
+            $contientHauteSaison = true;
+        }
+    }
+
+    // R8/R9/R10
+    $pctLongueDuree = Remises::longueDuree($nombreNuits);
+    $sejoursTermines = Remises::sejoursTermines($db, $d['email'], $jour);
+    $pctFidelite = Remises::fidelite($sejoursTermines, $contientHauteSaison);
+    $remise = Remises::choisir($total, $pctLongueDuree, $pctFidelite);
+    $net = $total - $remise['montant'];
+
+    // R11
+    $taxeSejour = Tarification::taxeSejour($d['adultes'], $d['arrivee'], $d['depart']);
+
+    // R12
+    $acompte = Tarification::acompte($net, $d['arrivee'], $jour);
+
+    $resteSurPlace = ($net - $acompte) + $taxeSejour;
+
+    return [
+        'erreurs' => [],
+        'nuits' => $nuits,
+        'nombreNuits' => $nombreNuits,
+        'detail' => $detail,
+        'total' => $total,
+        'remise' => $remise,
+        'net' => $net,
+        'taxe' => $taxeSejour,
+        'acompte' => $acompte,
+        'reste_sur_place' => $resteSurPlace,
+    ];
 }
 
 Flight::route('GET /', fn() => page());
@@ -370,5 +445,150 @@ Flight::route('POST /prochaine-arrivee', function () {
 
 // POST /reserver       : enregistre la réservation
 // POST /annuler/@id    : annule une réservation
+Flight::route('POST /annuler/@id', function ($id) {
+    $id = (int) $id;
+
+    $jour = jourDuFormulaire();
+    $db = Base::ouvrir();
+
+    $stmt = $db->prepare('SELECT * FROM reservation WHERE id = ?');
+    $stmt->execute([$id]);
+    $reservation = $stmt->fetch();
+
+    if (!$reservation) {
+        page([
+            'message' => ['type' => 'erreur', 'texte' => 'Réservation inconnue.'],
+        ]);
+        return;
+    }
+
+    if ($reservation['statut'] === 'ANNULEE') {
+        page([
+            'message' => ['type' => 'erreur', 'texte' => 'Cette réservation est déjà annulée.'],
+        ]);
+        return;
+    }
+
+    if ($jour >= $reservation['depart']) {
+        page([
+            'message' => ['type' => 'erreur', 'texte' => 'Le séjour est terminé, annulation impossible.'],
+        ]);
+        return;
+    }
+
+    // R13 : nombre de jours entre la date d'annulation et l'arrivée.
+    $joursAvant = Dates::ecartJours($jour, $reservation['arrivee']);
+
+    // R14 : seule la nuit d'arrivée compte pour savoir si les seuils sont doublés.
+    $arriveeHauteSaison = Tarification::pourcentageSaison($reservation['arrivee']) === 150;
+
+    // R13 + R14 : calcul de la pénalité, du remboursement et du reste dû.
+    $resultat = Annulation::calcul(
+        (int) $reservation['net'],
+        (int) $reservation['verse'],
+        $joursAvant,
+        $arriveeHauteSaison
+    );
+
+    $stmt = $db->prepare(
+        "UPDATE reservation
+         SET statut = 'ANNULEE',
+             penalite = ?,
+             remboursement = ?,
+             annulee_le = ?
+         WHERE id = ?"
+    );
+    $stmt->execute([
+        $resultat['penalite'],
+        $resultat['remboursement'],
+        $jour,
+        $id,
+    ]);
+
+    page([
+        'message' => [
+            'type' => 'ok',
+            'texte' => "Réservation annulée. Pénalité : {$resultat['penalite']} Ar, remboursement : {$resultat['remboursement']} Ar, reste dû : {$resultat['reste_du']} Ar.",
+        ],
+    ]);
+});
+
+// POST /reserver       : enregistre la réservation
+Flight::route('POST /reserver', function () {
+    $d = demande();
+    $jour = jourDuFormulaire();
+
+    $db = Base::ouvrir();
+
+    // Vérifier le bungalow.
+    $stmt = $db->prepare('SELECT * FROM bungalow WHERE id = ?');
+    $stmt->execute([$d['id_bungalow']]);
+    $bungalow = $stmt->fetch();
+
+    if (!$bungalow) {
+        page([
+            'saisie' => $d,
+            'message' => ['type' => 'erreur', 'texte' => 'Bungalow inconnu.'],
+        ]);
+        return;
+    }
+
+    // Démarrer la transaction verrouillée dès le début (R15).
+    $db->exec('BEGIN IMMEDIATE');
+
+    try {
+        // Refaire tous les contrôles dans la transaction.
+        $devis = calculerDevis($db, $d, $jour, $bungalow);
+
+        if ($devis['erreurs'] !== []) {
+            $db->exec('ROLLBACK');
+            page([
+                'saisie' => $d,
+                'resultat' => ['erreurs' => $devis['erreurs']],
+            ]);
+            return;
+        }
+
+        // Insertion de la réservation.
+        $stmt = $db->prepare(
+            "INSERT INTO reservation
+                (id_bungalow, nom_client, email, arrivee, depart,
+                 adultes, enfants, statut, net, taxe, verse, cree_le)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 'CONFIRMEE', ?, ?, ?, ?)"
+        );
+        $stmt->execute([
+            $d['id_bungalow'],
+            $d['nom_client'],
+            $d['email'],
+            $d['arrivee'],
+            $d['depart'],
+            $d['adultes'],
+            $d['enfants'],
+            $devis['net'],
+            $devis['taxe'],
+            $devis['acompte'],
+            date('Y-m-d H:i:s'),
+        ]);
+
+        $db->exec('COMMIT');
+
+        page([
+            'saisie' => $d,
+            'message' => [
+                'type' => 'ok',
+                'texte' => "Réservation enregistrée (net {$devis['net']} Ar, acompte versé {$devis['acompte']} Ar).",
+            ],
+        ]);
+    } catch (Throwable $e) {
+        // En cas d'exception, toujours annuler la transaction.
+        if ($db->inTransaction()) {
+            $db->exec('ROLLBACK');
+        }
+        page([
+            'saisie' => $d,
+            'message' => ['type' => 'erreur', 'texte' => 'Erreur lors de la réservation : ' . $e->getMessage()],
+        ]);
+    }
+});
 
 Flight::start();
