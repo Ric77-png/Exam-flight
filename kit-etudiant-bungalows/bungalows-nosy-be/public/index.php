@@ -8,6 +8,7 @@ use Bungalows\Base;
 use Bungalows\Demande;
 use Bungalows\Disponibilite;
 use Bungalows\Tarification;
+use Bungalows\Dates;
 
 Flight::set('flight.views.path', __DIR__ . '/../app/views');
 
@@ -56,12 +57,18 @@ function jourDuFormulaire(): string
 Flight::route('GET /', fn() => page());
 
 // À AJOUTER PAR VOUS (voir tp-etudiant.md) :
+
 Flight::route('POST /devis', function () {
     $d = demande();
     $jour = jourDuFormulaire();
 
     $db = Base::ouvrir();
-    $bungalow = $db->query('SELECT * FROM bungalow WHERE id = ?', [$d['id_bungalow']])->fetch();
+
+    // Vérifier que le bungalow existe.
+    $stmt = $db->prepare('SELECT * FROM bungalow WHERE id = ?');
+    $stmt->execute([$d['id_bungalow']]);
+    $bungalow = $stmt->fetch();
+
     if (!$bungalow) {
         page([
             'saisie' => $d,
@@ -69,7 +76,23 @@ Flight::route('POST /devis', function () {
         ]);
         return;
     }
-    // R2 : vérifier la disponibilité.
+
+    // R1 : vérifier les dates et les données du séjour.
+    $erreurs = Demande::validerDates(
+        $d['arrivee'],
+        $d['depart'],
+        $jour
+    );
+
+    if ($erreurs !== []) {
+        page([
+            'saisie' => $d,
+            'resultat' => ['erreurs' => $erreurs],
+        ]);
+        return;
+    }
+
+    // R2 : vérifier la disponibilité du bungalow.
     $disponibilite = new Disponibilite($db);
 
     if (
@@ -82,25 +105,71 @@ Flight::route('POST /devis', function () {
         page([
             'saisie' => $d,
             'resultat' => [
-                'erreurs' => ['Ce bungalow n’est pas disponible pour ces dates.'],
+                'erreurs' => [
+                    'Ce bungalow n’est pas disponible pour ces dates.'
+                ],
             ],
         ]);
         return;
     }
-    $erreurs = Demande::validerDates($d['arrivee'], $d['depart'], $jour);
 
-    if ($erreurs !== []) {
+    // R7 : calculer la durée minimale du séjour.
+    $minimum = Tarification::dureeMinimale(
+        $d['arrivee'],
+        $d['depart']
+    );
+
+    $nombreNuits = count(
+        Dates::nuits($d['arrivee'], $d['depart'])
+    );
+
+    if ($nombreNuits < $minimum) {
         page([
             'saisie' => $d,
-            'resultat' => ['erreurs' => $erreurs],
+            'resultat' => [
+                'erreurs' => [
+                    "La durée minimale pour ces dates est de {$minimum} nuits."
+                ],
+            ],
         ]);
         return;
     }
 
-    // R1 est validé. Les autres règles (R2, R3, R4, tarification) seront ajoutées ensuite.
+    // R5 et R6 : calculer le prix de chaque nuit.
+    $detail = [];
+    $total = 0;
+
+    $nuits = Dates::nuits(
+        $d['arrivee'],
+        $d['depart']
+    );
+
+    foreach ($nuits as $nuit) {
+        $prix = Tarification::prixNuit(
+            (int) $bungalow['prix_base'],
+            $nuit
+        );
+
+        $detail[] = [
+            'nuit' => $nuit,
+            'prix' => $prix,
+        ];
+
+        $total += $prix;
+    }
+
+    // Résultat du devis.
     page([
         'saisie' => $d,
-        'resultat' => ['erreurs' => [], 'lignes' => [], 'detail' => [], 'reservable' => true],
+        'resultat' => [
+            'erreurs' => [],
+            'lignes' => [
+                ['Nombre de nuits', $nombreNuits],
+                ['Prix total', number_format($total, 0, ',', ' ') . ' Ar'],
+            ],
+            'detail' => $detail,
+            'reservable' => true,
+        ],
     ]);
 });
 

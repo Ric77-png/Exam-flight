@@ -63,4 +63,32 @@ final class Tarification
         return intdiv($numerateur + 5000, 10000);
     }
 
+    public static function dureeMinimale(
+        string $arrivee,
+        string $depart
+    ): int {
+        $nuits = Dates::nuits($arrivee, $depart);
+
+        $minimum = 1;
+
+        foreach ($nuits as $nuit) {
+            $moisJour = substr($nuit, 5, 5);
+
+            // Règle prioritaire : Noël et Nouvel An.
+            if (
+                $moisJour >= '12-24'
+                || $moisJour <= '01-01'
+            ) {
+                return 5;
+            }
+
+            // Haute saison : minimum de 3 nuits.
+            if (self::pourcentageSaison($nuit) === 150) {
+                $minimum = 3;
+            }
+        }
+
+        return $minimum;
+    }
+
 }
