@@ -37,8 +37,11 @@ Tarification.php : déterminer combien coûte chaque nuit et combien de nuits le
 
 ## Réponses aux questions
 
-1. 
-2. 
+1. La condition unique est $debut1 < $fin2 && $debut2 < $fin1  
+2. La disponibilite doit accepter une arrivee le jour du depart d'un autre client parce que le jour du depart, le bungalow est libere et peut etre occupe par un nouveau client pour la nuit meme.  
+   Exemple : Rasoa quitte le bungalow le 14 janvier au matin. Un autre client peut donc arriver le 14 janvier apres le depart et le nettoyage du bungalow.  
+3. « non cumulable » signifie que plusieurs remises sont possibles, mais qu'une seule est accordee. « non applicable » signifie que la condition d'attribution de la remise n'est pas remplie  
+4. Parce que la taxe de sejour est limitee aux 7 premieres nuits, meme si le sejour dure 14 nuits
 
 ## Bogue le plus instructif
 
