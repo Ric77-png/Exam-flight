@@ -1,13 +1,17 @@
 # Notes du binôme
 
-**Binôme :** Prénom NOM (A) et Prénom NOM (B)
-**Groupe / classe :**
+**Binôme :** Prénom NOM (A) : Roger Ricardo RAKOTONIMARO  et   
+Prénom NOM (B) : Anjasoa Marcelle  RAZAFINDRALAMBO   
+**Groupe / classe :**   
+A : B/p18   
+B : A/p18
+
 
 ## Répartition du travail
 
 | Niveau | Personne A | Personne B |
 |---|---|---|
-| 1 | | |
+| 1 |R1,,R3,R4| R2 |
 | 2 | | |
 | 3 | | |
 
