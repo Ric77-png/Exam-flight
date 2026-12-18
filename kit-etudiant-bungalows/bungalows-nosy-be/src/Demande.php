@@ -24,4 +24,33 @@ final class Demande
     }
     return $erreurs;
 }
+
+  /**
+     * R3 
+     * @return list<string>
+     */
+    public static function validerCapacite(int $adultes, int $enfants, int $capacite): array
+    {
+        $places = $adultes + (int) ceil($enfants / 2);
+        if ($places > $capacite) {
+            return ["Capacité dépassée : {$places} place(s) demandée(s) pour {$capacite}."];
+        }
+        return [];
+    }
+
+    /**
+     * R4 
+     * @return list<string>
+     */
+    public static function validerDureeEtAdultes(string $arrivee, string $depart, int $adultes): array
+    {
+        $erreurs = [];
+        if ($adultes < 1) {
+            $erreurs[] = 'Il faut au moins un adulte.';
+        }
+        if (Dates::ecartJours($arrivee, $depart) > 30) {
+            $erreurs[] = 'Un séjour dure 30 nuits au plus.';
+        }
+        return $erreurs;
+    }
 }

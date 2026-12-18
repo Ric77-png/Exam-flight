@@ -85,6 +85,13 @@ Flight::route('POST /devis', function () {
         $jour
     );
 
+     if ($erreurs === []) {
+        $erreurs = array_merge(
+            Demande::validerDureeEtAdultes($d['arrivee'], $d['depart'], $d['adultes']),
+            Demande::validerCapacite($d['adultes'], $d['enfants'], (int) $bungalow['capacite'])
+        );
+    }
+    
     if ($erreurs !== []) {
         page([
             'saisie' => $d,
