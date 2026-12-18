@@ -13,7 +13,7 @@ B : A/p18
 |---|---|---|
 | 1 |R1,R3,R4| R2 |
 | 2 |R8,R9,R10| R5,R6,R7,R11,R12 |
-| 3 | | |
+| 3 |R13,14,15|Bonus |
 
 ## Architecture choisie
 
