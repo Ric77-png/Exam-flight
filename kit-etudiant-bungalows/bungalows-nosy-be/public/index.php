@@ -135,11 +135,13 @@ Flight::route('POST /devis', function () {
     // R2 : vérifier la disponibilité du bungalow.
     $disponibilite = new Disponibilite($db);
 
-    if (!$disponibilite->estDisponible(
-        $d['id_bungalow'],
-        $d['arrivee'],
-        $d['depart']
-    )) {
+    if (
+        !$disponibilite->estDisponible(
+            $d['id_bungalow'],
+            $d['arrivee'],
+            $d['depart']
+        )
+    ) {
         page([
             'saisie' => $d,
             'resultat' => [
@@ -308,6 +310,59 @@ Flight::route('POST /devis', function () {
 
             'detail' => $detail,
             'reservable' => true,
+        ],
+    ]);
+});
+
+
+Flight::route('POST /prochaine-arrivee', function () {
+
+    $d = Flight::request()->data;
+
+    $idBungalow = (int) $d->id_bungalow;
+    $nombreNuits = (int) $d->nombre_nuits;
+    $dateDebut = (string) $d->date_debut;
+
+    $db = Base::ouvrir();
+
+    $stmt = $db->prepare(
+        'SELECT id FROM bungalow WHERE id = ?'
+    );
+    $stmt->execute([$idBungalow]);
+
+    if (!$stmt->fetch()) {
+        page([
+            'recherche_libre' => [
+                'erreur' => 'Bungalow inconnu.',
+            ],
+        ]);
+        return;
+    }
+
+    if (
+        $nombreNuits < 1
+        || Dates::lire($dateDebut) === null
+    ) {
+        page([
+            'recherche_libre' => [
+                'erreur' => 'Veuillez saisir une durée et une date valides.',
+            ],
+        ]);
+        return;
+    }
+
+    $disponibilite = new Disponibilite($db);
+
+    $dateLibre = $disponibilite->prochaineArriveeLibre(
+        $idBungalow,
+        $nombreNuits,
+        $dateDebut
+    );
+
+    page([
+        'recherche_libre' => [
+            'date' => $dateLibre,
+            'nombre_nuits' => $nombreNuits,
         ],
     ]);
 });

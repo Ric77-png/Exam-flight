@@ -42,6 +42,8 @@ Tarification.php : déterminer combien coûte chaque nuit et combien de nuits le
    Exemple : Rasoa quitte le bungalow le 14 janvier au matin. Un autre client peut donc arriver le 14 janvier apres le depart et le nettoyage du bungalow.  
 3. « non cumulable » signifie que plusieurs remises sont possibles, mais qu'une seule est accordee. « non applicable » signifie que la condition d'attribution de la remise n'est pas remplie  
 4. Parce que la taxe de sejour est limitee aux 7 premieres nuits, meme si le sejour dure 14 nuits
+**BONUS** : NON car - Le declencheur protege directement la base de donnees contre les reservations qui se chevauchent et  
+ BEGIN IMMEDIATE verrouille la transaction des le debut 
 
 ## Bogue le plus instructif
 
