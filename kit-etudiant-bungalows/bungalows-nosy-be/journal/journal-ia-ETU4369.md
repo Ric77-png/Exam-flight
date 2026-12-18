@@ -25,7 +25,7 @@ Copiez ce modèle sous le nom `journal-ia-ETU` suivi de **votre** numéro, par e
 | 4 |12h57|ChatGPT |Fonction de calcul de sejour minimal |gardee | | | |
 | 5 |14h00|ChatGPT |Syntaxe pour calculer le nombre de nuits |gardee | | | |
 | 5 |14h30|ChatGPT |Fonction acompte |gardee | | | |
-
+| 6 |15h30|ChatGPT |Verification de syntaxe pour le trigger |gardee | | | |
 ## Bilan personnel (trois à cinq lignes)
 
 1. Un cas où l'IA s'est trompée, et comment vous l'avez repéré : 
