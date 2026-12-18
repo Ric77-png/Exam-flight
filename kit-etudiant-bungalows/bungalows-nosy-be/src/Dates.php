@@ -5,6 +5,7 @@ namespace Bungalows;
 
 use DateTimeImmutable;
 
+
 /**
  * Outils de dates fournis aux étudiants. Toutes les dates sont des chaînes « AAAA-MM-JJ ».
  */

@@ -17,7 +17,7 @@ CREATE TABLE fermeture (
     motif       TEXT,
     CHECK (fin > debut)
 );
-
+    
 CREATE TABLE reservation (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     id_bungalow   INTEGER NOT NULL REFERENCES bungalow(id),
