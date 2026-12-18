@@ -27,7 +27,13 @@ Tarification.php : déterminer combien coûte chaque nuit et combien de nuits le
 
 | N° | Exigence | Cas limite | Décision prise | Comment vérifié |
 |---|---|---|---|---|
-| 1 | | | | |
+| 1 | R1 – Validation des dates | Date de départ antérieure à la date d'arrivée | Refuser la demande | Tester avec une arrivée le 10/02 et un départ le 08/02 |
+| 2 | R2 – Disponibilité | Deux réservations se chevauchent pour le même bungalow | Refuser la deuxième réservation | Tester deux séjours qui se chevauchent |
+| 3 | R5 – Saison | Séjour qui commence en basse saison et continue en haute saison | Appliquer le tarif de chaque nuit selon sa saison | Tester un séjour du 14 au 17 juillet |
+| 4 | R7 – Durée minimale | Séjour trop court pendant la haute saison | Refuser la demande si la durée minimale n'est pas respectée | Tester un séjour de 2 nuits en haute saison |
+| 5 | R8 – Remise longue durée | Séjour de 7 nuits exactement | Appliquer la remise de 10 % | Tester un séjour de 7 nuits |
+| 6 | R11 – Taxe de séjour | Séjour de plus de 7 nuits | Limiter la taxe à 7 nuits | Tester 2 adultes pour 10 nuits : taxe de 28 000 Ar |
+
 
 ## Table de décision de l'annulation
 
