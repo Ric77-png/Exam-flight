@@ -159,11 +159,10 @@ Flight::route('POST /devis', function () {
         $total += $prix;
     }
 
-    // R8 : remise de longue durée.
+    // R8 : pourcentage de remise de longue durée.
     $pctLongueDuree = Remises::longueDuree($nombreNuits);
-    $montantLongueDuree = Remises::montant($total, $pctLongueDuree);
 
-    // R9 : remise de fidélité.
+    // R9 : pourcentage de remise de fidélité.
     $contientHauteSaison = false;
     foreach ($nuits as $nuit) {
         if (Tarification::pourcentageSaison($nuit) === 150) {
@@ -174,26 +173,23 @@ Flight::route('POST /devis', function () {
 
     $sejoursTermines = Remises::sejoursTermines($db, $d['email'], $jour);
     $pctFidelite = Remises::fidelite($sejoursTermines, $contientHauteSaison);
-    $montantFidelite = Remises::montant($total, $pctFidelite);
 
-    // Affichage provisoire : les deux remises séparément (R10 choisira la plus forte)
-    $net = $total - $montantLongueDuree;
+    // R10 : choisir la remise la plus forte (longue durée en cas d’égalité).
+    $remise = Remises::choisir($total, $pctLongueDuree, $pctFidelite);
+    $net = $total - $remise['montant'];
 
     $lignes = [
         ['Nombre de nuits', (string) $nombreNuits],
         ['Sous-total', number_format($total, 0, ',', ' ') . ' Ar'],
     ];
 
-    if ($pctLongueDuree > 0) {
-        $lignes[] = ["Remise longue durée ({$pctLongueDuree} %)", number_format($montantLongueDuree, 0, ',', ' ') . ' Ar'];
+    if ($remise['pourcentage'] > 0) {
+        $lignes[] = [
+            "Remise {$remise['type']} ({$remise['pourcentage']} %)",
+            number_format($remise['montant'], 0, ',', ' ') . ' Ar',
+        ];
     } else {
-        $lignes[] = ['Remise longue durée', 'aucune'];
-    }
-
-    if ($pctFidelite > 0) {
-        $lignes[] = ["Remise fidélité ({$pctFidelite} %)", number_format($montantFidelite, 0, ',', ' ') . ' Ar'];
-    } else {
-        $lignes[] = ['Remise fidélité', 'aucune'];
+        $lignes[] = ['Remise', 'aucune'];
     }
 
     $lignes[] = ['Net', number_format($net, 0, ',', ' ') . ' Ar'];
