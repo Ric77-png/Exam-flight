@@ -13,11 +13,20 @@ final class Dates
     /** Retourne la date, ou null si le texte n'est pas une vraie date (ex. 2027-02-30). */
     public static function lire(string $texte): ?DateTimeImmutable
     {
+
+     if ($texte === '') {
+        return null;
+    }
+    try{
         $d = DateTimeImmutable::createFromFormat('!Y-m-d', $texte);
+    } catch (\Throwable $e) {
+        return null;
+        }
         if ($d === false || $d->format('Y-m-d') !== $texte) {
             return null;
         }
         return $d;
+  
     }
 
     /** Nombre de jours de $de à $a (négatif si $a est avant $de). */

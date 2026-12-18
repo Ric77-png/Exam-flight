@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 
+
 // Lancer : php -S localhost:8000 -t public   (depuis le dossier du projet)
 require __DIR__ . '/../vendor/autoload.php';
 
@@ -47,7 +48,7 @@ function demande(): array
 /** Date du jour du formulaire (simulation). Par défaut : la vraie date du jour. */
 function jourDuFormulaire(): string
 {
-    $jour = (string) (Flight::request()->data->jour ?: Flight::request()->query->jour);
+    $jour = (string) (Flight::request()->data->jour ?? Flight::request()->query->jour ?? '');
     return $jour !== '' ? $jour : date('Y-m-d');
 }
 
@@ -59,7 +60,11 @@ Flight::route('POST /devis', function () {
     $jour = jourDuFormulaire();
 
     $db = Base::ouvrir();
-    $bungalow = $db->query('SELECT * FROM bungalow WHERE id = ?', [$d['id_bungalow']])->fetch();
+
+    $stmt = $db->prepare('SELECT * FROM bungalow WHERE id = ?');
+    $stmt->execute([$d['id_bungalow']]);
+    $bungalow = $stmt->fetch();
+
     if (!$bungalow) {
         page([
             'saisie' => $d,
@@ -78,7 +83,6 @@ Flight::route('POST /devis', function () {
         return;
     }
 
-    // R1 est validé. Les autres règles (R2, R3, R4, tarification) seront ajoutées ensuite.
     page([
         'saisie' => $d,
         'resultat' => ['erreurs' => [], 'lignes' => [], 'detail' => [], 'reservable' => true],
