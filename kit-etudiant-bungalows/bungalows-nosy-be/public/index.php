@@ -161,8 +161,23 @@ Flight::route('POST /devis', function () {
 
     // R8 : remise de longue durée.
     $pctLongueDuree = Remises::longueDuree($nombreNuits);
-    $montantRemise = Remises::montant($total, $pctLongueDuree);
-    $net = $total - $montantRemise;
+    $montantLongueDuree = Remises::montant($total, $pctLongueDuree);
+
+    // R9 : remise de fidélité.
+    $contientHauteSaison = false;
+    foreach ($nuits as $nuit) {
+        if (Tarification::pourcentageSaison($nuit) === 150) {
+            $contientHauteSaison = true;
+            break;
+        }
+    }
+
+    $sejoursTermines = Remises::sejoursTermines($db, $d['email'], $jour);
+    $pctFidelite = Remises::fidelite($sejoursTermines, $contientHauteSaison);
+    $montantFidelite = Remises::montant($total, $pctFidelite);
+
+    // Affichage provisoire : les deux remises séparément (R10 choisira la plus forte)
+    $net = $total - $montantLongueDuree;
 
     $lignes = [
         ['Nombre de nuits', (string) $nombreNuits],
@@ -170,9 +185,15 @@ Flight::route('POST /devis', function () {
     ];
 
     if ($pctLongueDuree > 0) {
-        $lignes[] = ["Remise longue durée ({$pctLongueDuree} %)", number_format($montantRemise, 0, ',', ' ') . ' Ar'];
+        $lignes[] = ["Remise longue durée ({$pctLongueDuree} %)", number_format($montantLongueDuree, 0, ',', ' ') . ' Ar'];
     } else {
-        $lignes[] = ['Remise', 'aucune'];
+        $lignes[] = ['Remise longue durée', 'aucune'];
+    }
+
+    if ($pctFidelite > 0) {
+        $lignes[] = ["Remise fidélité ({$pctFidelite} %)", number_format($montantFidelite, 0, ',', ' ') . ' Ar'];
+    } else {
+        $lignes[] = ['Remise fidélité', 'aucune'];
     }
 
     $lignes[] = ['Net', number_format($net, 0, ',', ' ') . ' Ar'];
