@@ -11,14 +11,16 @@ B : A/p18
 
 | Niveau | Personne A | Personne B |
 |---|---|---|
-| 1 |R1,,R3,R4| R2 |
-| 2 | | |
+| 1 |R1,R3,R4| R2 |
+| 2 |R8,R9,R10| R5,R6,R7,R11,R12 |
 | 3 | | |
 
 ## Architecture choisie
 
 Classes créées dans `src/` et rôle de chacune (une ligne par classe).
 Disponibilite.php : déterminer si un bungalow est disponible sur une période donnée.  
+Tarification.php : déterminer combien coûte chaque nuit et combien de nuits le client doit réserver au minimum.  
+
 
 
 ## Cas limites repérés (au moins 5)
