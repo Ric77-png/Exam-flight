@@ -18,10 +18,13 @@ Messages de commit : une phrase courte en français, à l'infinitif ou au nom. E
 | N° | Date et heure | Niveau | Tâche réalisée | Hash du commit | Jeu d'essai vérifié | Remarque |
 |---|---|---|---|---|---|---|
 | 0 | *(exemple)* 18/12 10h50 | 1 | Contrôle de capacité (R3) | `a1b2c3d` | Vanille 2/5 : refus | Oubli de l'arrondi supérieur, corrigé |
-| 1 |11h44|1|R2|dc0ba52eb0e0185961ca29965c4e21bc67a42331|| |
-| 2 |12h12|2|R5|b4026246de61e51c0134c4fcef14a88e66de16da | | |
-| 3 |12h40|2|R6 |f8222ec7d4093235ad5416636afee3b71ea1f04d | | |
-| 3 |12h56|2|R7 |a63b0912a6f78f61ec7976f915aefb67ee4f3e70 | | |
+| 1 |11h44|1|R2|`dc0ba52eb0e0185961ca29965c4e21bc67a42331`|| |
+| 2 |12h12|2|R5|`b4026246de61e51c0134c4fcef14a88e66de16da` | | |
+| 3 |12h40|2|R6 |`f8222ec7d4093235ad5416636afee3b71ea1f04d` | | |
+| 4 |12h56|2|R7 |`a63b0912a6f78f61ec7976f915aefb67ee4f3e70` | | |
+| 4 |14h21|2|R11 |`50f75c3cab4aece22ae4767e3f555fb12776b6c2` | | |
+| 5 |14h37|2|R12 |`01dde83aba61432c2cc64b0d6fe4f7e3a1d17d8a` | | |
+
 ## Relectures croisées
 
 À la fin de chaque niveau, relisez le code de votre binôme et notez ici une remarque.
