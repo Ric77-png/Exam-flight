@@ -388,9 +388,10 @@ Flight::route('POST /devis', function () {
 });
 
 
-
 // POST /annuler/@id    : annule une réservation
-Flight::route('POST /annuler/@id', function (int $id) {
+Flight::route('POST /annuler/@id', function ($id) {
+    $id = (int) $id;
+
     $jour = jourDuFormulaire();
     $db = Base::ouvrir();
 
@@ -418,15 +419,14 @@ Flight::route('POST /annuler/@id', function (int $id) {
         ]);
         return;
     }
-    // R13 : nombre de jours entre la date d'annulation et l'arrivée.
 
+    // R13 : nombre de jours entre la date d'annulation et l'arrivée.
     $joursAvant = Dates::ecartJours($jour, $reservation['arrivee']);
 
-     // R14 : seule la nuit d'arrivée compte pour savoir si les seuils sont doublés.
+    // R14 : seule la nuit d'arrivée compte pour savoir si les seuils sont doublés.
     $arriveeHauteSaison = Tarification::pourcentageSaison($reservation['arrivee']) === 150;
 
-
-     // R13 + R14 : calcul de la pénalité, du remboursement et du reste dû.
+    // R13 + R14 : calcul de la pénalité, du remboursement et du reste dû.
     $resultat = Annulation::calcul(
         (int) $reservation['net'],
         (int) $reservation['verse'],
@@ -439,14 +439,12 @@ Flight::route('POST /annuler/@id', function (int $id) {
          SET statut = 'ANNULEE',
              penalite = ?,
              remboursement = ?,
-             reste_du = ?,
-             date_annulation = ?
+             annulee_le = ?
          WHERE id = ?"
     );
     $stmt->execute([
         $resultat['penalite'],
         $resultat['remboursement'],
-        $resultat['reste_du'],
         $jour,
         $id,
     ]);
@@ -499,8 +497,8 @@ Flight::route('POST /reserver', function () {
         $stmt = $db->prepare(
             "INSERT INTO reservation
                 (id_bungalow, nom_client, email, arrivee, depart,
-                 adultes, enfants, net, taxe_sejour, verse, statut)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CONFIRMEE')"
+                 adultes, enfants, statut, net, taxe, verse, cree_le)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 'CONFIRMEE', ?, ?, ?, ?)"
         );
         $stmt->execute([
             $d['id_bungalow'],
@@ -512,7 +510,8 @@ Flight::route('POST /reserver', function () {
             $d['enfants'],
             $devis['net'],
             $devis['taxe'],
-            $devis['acompte'], // l'acompte est considéré comme versé
+            $devis['acompte'],
+            date('Y-m-d H:i:s'),
         ]);
 
         $db->exec('COMMIT');
@@ -535,4 +534,5 @@ Flight::route('POST /reserver', function () {
         ]);
     }
 });
+
 Flight::start();
